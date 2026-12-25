@@ -1,7 +1,7 @@
 // Where the signals come from. Both sensors emit: voice, lips, pulse, hint, problem.
 import { lipShape } from './judge.js'
 
-const WIDTH = 640, HEIGHT = 480
+const WIDTH = 640, HEIGHT = 480, HEADER = 12, MAX_WAITING = 1_500_000
 
 class Sensor extends EventTarget {
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })) }
@@ -48,10 +48,6 @@ export class LiveSensor extends Sensor {
   }
 
   #connect(video) {
-    const canvas = new OffscreenCanvas(WIDTH, HEIGHT)
-    const context = canvas.getContext('2d', { willReadFrequently: true })
-    const packet = new Uint8Array(12 + WIDTH * HEIGHT * 4)
-    const header = new DataView(packet.buffer)
     const socket = this.socket = new WebSocket(`ws://${location.host}`)
     let failed = false
     const fail = text => { if (!failed) { failed = true; this.emit('problem', text) } }
@@ -71,24 +67,49 @@ export class LiveSensor extends Sensor {
     }
     socket.onclose = () => { if (!this.stopped) fail('The game lost its connection. Check that it is still running, then reload.') }
 
-    const sendFrame = () => {
-      if (this.stopped) return
-      video.requestVideoFrameCallback(sendFrame)
-      // Skipping a frame beats judging the player on a stale one.
-      if (socket.readyState !== WebSocket.OPEN || socket.bufferedAmount > packet.length) return
-      context.drawImage(video, 0, 0, WIDTH, HEIGHT)
+    // Skipping a frame beats judging the player on a stale one.
+    this.#readFrames(video, () => socket.readyState === WebSocket.OPEN && socket.bufferedAmount < MAX_WAITING, packet => socket.send(packet))
+      .catch(error => fail(`The camera stopped: ${error.message}. Reload to try again.`))
+  }
+
+  async #readFrames(video, ready, send) {
+    const wrap = (width, height) => {
+      const packet = new Uint8Array(HEADER + width * height * 4), header = new DataView(packet.buffer)
       header.setFloat64(0, Math.round(performance.now() * 1000), true)
-      header.setUint16(8, WIDTH, true)
-      header.setUint16(10, HEIGHT, true)
-      packet.set(context.getImageData(0, 0, WIDTH, HEIGHT).data, 12)
-      socket.send(packet)
+      header.setUint16(8, width, true)
+      header.setUint16(10, height, true)
+      return packet
     }
-    video.requestVideoFrameCallback(sendFrame)
+    if ('MediaStreamTrackProcessor' in window) {
+      // Reads the camera directly. Going through a canvas waits for the 3D drawing and loses frames.
+      const reader = new MediaStreamTrackProcessor({ track: this.stream.getVideoTracks()[0], maxBufferSize: 1 }).readable.getReader()
+      for (;;) {
+        const { value: frame, done } = await reader.read()
+        if (done || this.stopped) return frame?.close()
+        try {
+          if (!ready()) continue
+          const packet = wrap(frame.visibleRect.width, frame.visibleRect.height)
+          await frame.copyTo(packet.subarray(HEADER), { format: 'RGBA' })
+          send(packet)
+        } finally {
+          frame.close()
+        }
+      }
+    }
+    const context = new OffscreenCanvas(WIDTH, HEIGHT).getContext('2d', { willReadFrequently: true })
+    this.camera = setInterval(() => {
+      if (!ready()) return
+      const packet = wrap(WIDTH, HEIGHT)
+      context.drawImage(video, 0, 0, WIDTH, HEIGHT)
+      packet.set(context.getImageData(0, 0, WIDTH, HEIGHT).data, HEADER)
+      send(packet)
+    }, 1000 / 30)
   }
 
   stop() {
     this.stopped = true
     clearInterval(this.timer)
+    clearInterval(this.camera)
     this.socket?.close()
     this.audio?.close()
     this.stream?.getTracks().forEach(track => track.stop())
