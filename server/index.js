@@ -59,7 +59,7 @@ sockets.on('connection', async socket => {
   } catch (error) {
     fail(error.code, error.message)
   } finally {
-    await session?.close().catch(error => console.error('Could not close the session:', error.message))
+    await session?.close()
     busy = false
   }
 })

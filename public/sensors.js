@@ -58,6 +58,8 @@ export class LiveSensor extends Sensor {
 
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(data)
+      if (message.type === 'status') this.emit('hint', message.running ? ''
+        : message.attempt > 1 ? `Your internet is slow. Trying again, ${message.attempt} of ${message.attempts}.` : 'Getting ready. This can take ten seconds.')
       if (message.type === 'hint') this.emit('hint', message.code === 0 ? '' : HINTS[message.code] ?? message.hint)
       if (message.type === 'error') fail(PROBLEMS[message.code] ?? `Presage stopped: ${message.message}`)
       if (message.type !== 'signals') return
