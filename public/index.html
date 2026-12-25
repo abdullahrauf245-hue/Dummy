@@ -5,85 +5,54 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dummy: talk without moving your lips</title>
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="game.js"></script>
 </head>
 <body data-screen="welcome">
-<main class="theatre">
-  <div class="curtain left" aria-hidden="true"></div>
-  <div class="curtain right" aria-hidden="true"></div>
-  <p class="practice-flag" id="practiceFlag" hidden>Practice mode: made-up signals, no camera</p>
+<canvas id="stage" role="img" aria-label="A theatre stage with Gus, a wooden puppet sitting in a trunk, next to a mirror that shows your camera"></canvas>
+<video id="camera" muted playsinline aria-hidden="true"></video>
+<p class="bubble" id="bubble" aria-live="polite">You talk. I get the credit.</p>
+<p class="hint" id="hint" role="status"></p>
+<p class="brand">Dummy</p>
+<p class="corner" id="corner"></p>
 
-  <section class="performers" aria-label="Stage">
-    <figure class="puppet" id="puppet">
-      <svg viewBox="0 0 300 360" role="img" aria-label="Gus, a wooden puppet">
-        <path class="suit" d="M38 360c0-62 40-92 112-92s112 30 112 92z"/>
-        <path class="shirt" d="M118 270h64l-32 70z"/>
-        <path class="tie" d="M150 288l-40-20v40zM150 288l40-20v40z"/><circle class="tie-knot" cx="150" cy="288" r="9"/>
-        <g class="head">
-          <circle class="wood" cx="50" cy="150" r="20"/><circle class="wood" cx="250" cy="150" r="20"/>
-          <path class="wood" d="M58 118c0-60 38-92 92-92s92 32 92 92v62c0 48-38 78-92 78s-92-30-92-78z"/>
-          <path class="hair" d="M54 124c-8-70 40-108 98-108 62 0 104 40 94 108-14-36-40-54-70-58-46 16-92 20-122 58z"/>
-          <g class="brows"><path d="M88 112q22-16 42-4"/><path d="M170 108q22-12 42 4"/></g>
-          <g class="eyes"><ellipse cx="110" cy="142" rx="21" ry="23"/><ellipse cx="190" cy="142" rx="21" ry="23"/><g class="pupils"><circle cx="110" cy="144" r="10"/><circle cx="190" cy="144" r="10"/></g></g>
-          <circle class="cheek" cx="82" cy="184" r="15"/><circle class="cheek" cx="218" cy="184" r="15"/>
-          <path class="nose" d="M138 166q12-14 24 0 2 14-12 14t-12-14z"/>
-          <rect class="mouth-hole" x="108" y="198" width="84" height="46" rx="6"/>
-          <g class="jaw"><path class="wood" d="M108 206h84v34q-42 22-84 0z"/><path class="lip" d="M108 206h84v9h-84z"/></g>
-          <path class="slot" d="M108 198v50M192 198v50"/>
-        </g>
-      </svg>
-      <figcaption class="bubble" id="bubble" aria-live="polite">I’m Gus. You talk, I get the credit.</figcaption>
-    </figure>
-
-    <div class="you" id="you">
-      <video id="camera" muted playsinline aria-label="Your camera"></video>
-      <p class="no-camera" id="noCamera">Your face goes here</p>
-      <div class="tomatoes" id="tomatoes" aria-hidden="true"></div>
-      <p class="hint" id="hint" role="status"></p>
-    </div>
+<main>
+  <section data-on="welcome">
+    <h1>Talk without moving your lips</h1>
+    <p class="lead">Read each line out loud with your mouth still, so it looks like Gus is talking. Move your lips and the audience throws tomatoes.</p>
+    <div class="actions"><button id="begin">Turn on camera and start</button><button class="quiet" id="practice">Try it without a camera</button></div>
+    <p class="fine">Your camera and microphone stay off until you press start. The Presage SmartSpectra SDK reads your video on this computer. Each round is kept in this tab for your replay, then deleted when the next one starts or you leave. Your pulse is shown for fun, not as health advice.</p>
   </section>
-
-  <section class="script">
-    <div data-on="welcome">
-      <h1>Talk without moving your lips</h1>
-      <p>Read each line out loud and keep your mouth still. If the audience sees your lips move, you’ll know.</p>
-      <p class="fine">Your camera and microphone turn on only when you press the button. Video is read on this computer by the Presage SmartSpectra SDK. Each round is recorded for your replay and deleted when the next one starts or you leave. Your pulse is shown for fun, not for health advice. Headphones help.</p>
-      <div class="actions"><button id="begin">Turn on camera and start</button><button class="quiet" id="practice">Try it without a camera</button></div>
-    </div>
-    <div data-on="calibrate">
-      <h2>Show me your resting face</h2>
-      <p>Lips slightly apart, teeth together. Stay quiet and still until the bar fills.</p>
-      <progress id="calibration" max="1" value="0" aria-label="Learning your resting face"></progress>
-    </div>
-    <div data-on="ready">
-      <h2 id="levelName"></h2>
-      <p class="line" data-line></p>
-      <p id="tip"></p>
-      <div class="actions"><button id="perform">Start the line</button></div>
-    </div>
-    <div data-on="perform">
-      <h2>Say it now, lips still</h2>
-      <p class="line" data-line></p>
-      <div class="meter"><span>Lips</span><div class="track"><i id="lipBar"></i></div><span id="pulse"></span></div>
-      <div class="actions"><button class="quiet" id="finishLine">I’ve said it</button></div>
-    </div>
-    <div data-on="result">
-      <h2 id="verdict"></h2>
-      <p id="detail"></p>
-      <div class="actions"><button id="next"></button><button class="quiet" id="replay">Watch Gus’s version</button><button class="quiet" id="again">Try this line again</button></div>
-    </div>
-    <div data-on="finale">
-      <h2 id="finalTitle"></h2>
-      <p id="finalDetail"></p>
-      <div class="actions"><button id="restart">Do another show</button></div>
-    </div>
-    <div data-on="problem">
-      <h2>The show can’t go on yet</h2>
-      <p id="problemText"></p>
-      <div class="actions"><button onclick="location.reload()">Reload</button></div>
-    </div>
+  <section data-on="calibrate">
+    <h2>Show Gus your resting face</h2>
+    <p>Teeth together, lips slightly apart. Stay quiet and still until the bar fills.</p>
+    <progress id="calibration" max="1" value="0" aria-label="Learning your resting face"></progress>
   </section>
-  <div class="audience" id="audience" aria-hidden="true"></div>
+  <section data-on="ready">
+    <p class="line" data-line></p>
+    <p id="tip"></p>
+    <div class="actions"><button id="perform">I’m ready</button></div>
+  </section>
+  <section data-on="perform">
+    <p class="line" data-line></p>
+    <p>Say it out loud. If the bulbs turn red, your lips moved.</p>
+    <div class="actions"><button class="quiet" id="finishLine">I’ve said it</button></div>
+  </section>
+  <section data-on="result">
+    <h2 id="verdict"></h2>
+    <p id="detail"></p>
+    <div class="actions"><button id="next"></button><button class="quiet" id="replay">Watch Gus say it</button><button class="quiet" id="again">Try this line again</button></div>
+  </section>
+  <section data-on="finale">
+    <h2 id="finalTitle"></h2>
+    <p id="finalDetail"></p>
+    <div class="actions"><button id="restart">Do another show</button></div>
+  </section>
+  <section data-on="problem">
+    <h2>The show can’t go on yet</h2>
+    <p id="problemText"></p>
+    <div class="actions"><button onclick="location.reload()">Reload</button></div>
+  </section>
 </main>
 </body>
 </html>
