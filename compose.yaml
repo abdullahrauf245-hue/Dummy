@@ -1,0 +1,6 @@
+services:
+  dummy:
+    build: .
+    platform: linux/amd64
+    env_file: .env
+    ports: ["127.0.0.1:5177:5177"] # this computer only

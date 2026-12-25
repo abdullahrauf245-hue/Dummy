@@ -1,0 +1,16 @@
+{
+  "name": "dummy-ventriloquist",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A webcam game that catches your lips moving, built on the Presage SmartSpectra SDK",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0",
+    "ws": "^8.18.0"
+  }
+}
