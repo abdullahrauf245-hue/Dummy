@@ -1,6 +1,6 @@
 # Dummy
 
-A webcam game that teaches ventriloquism. You read a line out loud with your lips still while Gus, a wooden puppet, appears to say it. If your lips move while you speak, the audience throws a tomato.
+A webcam game that teaches ventriloquism. You read a line out loud with your lips still while Gus, a wooden puppet, appears to say it. If your lips move while you speak, the bulbs around your mirror turn red and the audience throws a tomato.
 
 ## Run it
 
@@ -21,6 +21,7 @@ Docker is used because the SmartSpectra Node SDK has no Intel Mac build. It runs
 - `FACE_LANDMARKS`: eight points give lip opening, lip height and mouth width, divided by eye distance. Three seconds of your resting face set your personal limit.
 - `TALKING`: tips the decision when a movement is borderline.
 - `PULSE_RATE`: shown during a line for fun. It does not affect the score.
+- The SDK's key check allows three seconds. On a slow connection the game tries up to ten times.
 - The browser measures loudness from the microphone. A catch needs voice and lip movement at the same moment (`public/judge.js`).
 
 The game does not recognise words, so it trusts you to read the line.
@@ -38,5 +39,7 @@ The game does not recognise words, so it trusts you to read the line.
 `npm test` checks the catch, calibration and scoring rules.
 
 ## Credits
+
+The 3D theatre, Gus included, is built in code in `public/stage.js` with [Three.js](https://threejs.org) 0.180.0 (MIT License, copy in `public/vendor`).
 
 Fonts: Shrikhand and Instrument Sans, both under the SIL Open Font License.
